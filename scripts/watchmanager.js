@@ -52,6 +52,7 @@ window.watchdebug=()=>{
     })
 }
 let servers=[]
+let unsupported=[]
 const waitforsources=new Promise(res=>{
   fetch('sources/sources.json').then(txt=>txt.json()).then(sources=>{
     servers=sources.server_list
@@ -77,8 +78,10 @@ window.addEventListener('DOMContentLoaded',async function(){
     await waitforsources
     let trash=0
     logg(`Found ${servers.length} servers.`)
+    let blacklist=[]
     window.watch=async (info={title:'Using debug mode : contact developer',imdb:window.debug_currentID,useDefault:true,type:window.lastItemType},useidroot=false,keyword={},debug='none',adsallowed=true,itemtype='movies',itemtype_series={episode:null,season:null})=>{
-
+     async function startWatching(animations=true){
+        console.log(`==startwatchstats==\n  server count : ${servers.length}\n  unique server count : ${new Set(servers).size}\n  unsupported server count : ${unsupported.length}\n  blacklist count : ${blacklist.length}\n`)
         window.performancemanager={blockingMainPage:true,performanceHeavy:true,calledBy:"watchmanager"}
         let working=false
         let preferredType=(debug=='none')?'embed':'test'
@@ -91,18 +94,30 @@ window.addEventListener('DOMContentLoaded',async function(){
         if(!adsallowed){
             console.log('[ADMANAGER] servers with ad attributes will not be used because the current player setting doesnt allow any ads')
         }
-        for(const server of servers){
+        function refreshServers(){
+            for(const server of servers){
                 if(server.type==preferredType){
                     if(!adsallowed&&server?.attributes?.popup_ads||server?.attributes?.incontent_ads||server?.attributes?.fixed_ads){
                         logg(`[ADMANAGER] server hidden because it contains an ad attribute while the current player setting doesnt allow any ads (${server.name}):\n   popup: ${server?.attributes?.popup_ads}\n   incontent : ${server?.attributes?.incontent_ads}\n   fixed : ${server?.attributes?.fixed_ads}`,
                             'warn',true,true,'[ADMANAGER] server hidden because it contains ads while the current player setting doesnt allow any ads',true
                         )
+                        if(!unsupported.includes(server)){
+                            unsupported.push(server)
+                            logg('server was flagged as unsupported and removed from this session')
+                        }
+                        servers=servers.filter(item=>item!=server)
                         trash++
                     }
                     if(itemtype!='movies'&&!(server?.type_specific_url&&server?.type_specific_url[itemtype.toLowerCase()])){
+                        if(!unsupported.includes(server)){
+                            unsupported.push(server)
+                        }
+                        servers=servers.filter(item=>item!=server)
                         logg(`[WATCHMANAGER] server:"${server.name}" hidden because it does not support type_specific:${itemtype}`,'log',true,true,`[WATCHMANAGER] server hidden because it does not support type_specific:${itemtype}`,true)
                     }
-                    
+                    else if(blacklist.includes(server)){
+                        logg(`[WATCHMANAGER] server:"${server.name}" hidden because it was blacklist`,'log',true,true,`[WATCHMANAGER] server hidden because it was blacklisted`,true)
+                    }
                     else{
                         working=server
                         break
@@ -110,6 +125,9 @@ window.addEventListener('DOMContentLoaded',async function(){
                 }
                 trash++
             }
+        }
+        refreshServers()
+
         if(working){
             let imdbX=''
             let tmdbX=''
@@ -151,13 +169,33 @@ window.addEventListener('DOMContentLoaded',async function(){
             logg(`Found a working server (failed-attempts->${trash}) : using "${working.name}"`,'log',true)
             window.loader('loading','s')
             const wrapper=document.createElement('iframewindow')
-            wrapper.setAttribute('closing','')
             wrapper.setAttribute('player','')
             const back=document.createElement('button')
-            back.setAttribute('hiddenA','')
+            if(animations){
+                wrapper.setAttribute('closing','')
+                back.setAttribute('hiddenA','')
+            }
             back.setAttribute('back','')
-            wrapper.append(back)
+            const isbroken=document.createElement('button')
+            isbroken.setAttribute('broken','')
+            isbroken.innerHTML=`<i class="bi bi-hdd-fill"></i> try another server`
+            wrapper.append(back,isbroken)
 
+            isbroken.addEventListener('click',async function(){
+                isbroken.querySelector('i').style.opacity='0'
+                await sleep(200)
+                isbroken.innerHTML=`<loadersz-loader state="searching" size="20" speed="1.3" density="0.6" particle-radius="0.1"></loadersz-loader> finding best server`
+                if(servers.length!=blacklist.length){
+                    console.log(`a server was added to blacklist`)
+                    blacklist.push(working)
+                }
+                else{
+                    console.log(`server blacklist was reset bc servers ran out`)
+                    blacklist.length=0
+                }
+                wrapper.remove()
+                startWatching(false)
+            })
             back.addEventListener('click',async function(){
                 logg('closing player (closed by user)')
                 document.querySelector('title').innerText=normaltitle
@@ -368,7 +406,7 @@ window.addEventListener('DOMContentLoaded',async function(){
                     if(info.useDefault){
                         logg(`[DEBUG] Selected server info :\n${JSON.stringify(working)}`,'log',true,true,'Debugger is activated while config:prv is turned off',true)
                     }
-                    if(!working.optional.disable_sandbox){
+                    if(!working?.optional?.disable_sandbox){
                         mainframe.setAttribute('sandbox','allow-scripts allow-same-origin')
                     }
                     else{
@@ -377,7 +415,7 @@ window.addEventListener('DOMContentLoaded',async function(){
                         )
                     }
                 }
-                if(working.optional.events){
+                if(working?.optional?.events){
                     window.addEventListener('message',({origin,data})=>{
                         if(!data){return}
                         const servercommlist=working.optional.events
@@ -441,5 +479,7 @@ window.addEventListener('DOMContentLoaded',async function(){
         else{
             logg(`No working servers were found (failed-attempts->${trash})`,'error')
         }
+     }
+     startWatching()
     }
 })

@@ -1996,3 +1996,38 @@ p[blogbody] a,p[blogbody] a:visited{
 	margin: 7px;
 }
 [bio="blog"]{text-align: center;}
+
+[broken]{
+	position: fixed;
+	right: 0;
+	top: 0;
+	margin: 14px 10px;
+	border-radius: 50px;
+    font-family: inter;
+	border: none;
+    transition: 0.15s;
+	outline: none;
+	padding: 6px 9px;
+	font-size: 15px;
+    color: white;
+    transform: scale(0);
+    background: #0000003b;
+    display: flex;
+    gap: 3px;
+    backdrop-filter: blur(20px) brightness(1.5);
+    box-shadow: 2px 2px 3px -5px rgb(255, 255, 255) inset, -2px -2px 2px -3px rgba(255, 255, 255, 0.38) inset, 0px 0px 15px rgba(0, 0, 0, 0.69);
+    animation: open-button 0.4s 0.8s forwards;
+}
+[broken]:active {
+	backdrop-filter: blur(20px) brightness(2.5);
+	filter: brightness(1.2);
+	transform: scale(1.05) !important;
+    box-shadow: 2px 2px 3px -4px rgb(255, 255, 255) inset, -2px -2px 2px -3px rgba(255, 255, 255, 0.64) inset, 0px 0px 15px rgba(0, 0, 0, 0.69);
+}
+[broken] i{transition: 0.2s opacity;}
+[broken] loadersz-loader{
+  display: inline-block;
+  overflow: hidden;
+  height: 100%;
+  height: 20px;
+}

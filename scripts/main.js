@@ -866,7 +866,7 @@ window.addEventListener('DOMContentLoaded',async function(){
           if(fill.getAttribute('fill').slice(0,2)=='//'){
             let genre=genrrr[0]
             manual=true
-            fetchpath=`${api.api.structure.pages[fill.getAttribute('fill')].replace('{genre}',genre).replace('{type}',fill.getAttribute('type')).replace('{clientid}',api.api.other_apis.id_translator.clientid)}`
+            fetchpath=`${api.api.structure.pages[fill.getAttribute('fill')].replace('{genre}',genre.replaceAll(' ','-')).replace('{type}',fill.getAttribute('type')).replace('{clientid}',api.api.other_apis.id_translator.clientid)}`
           }
           else{
             fetchpath=`${api.api.start_url}${api.api.structure.pages[fill.getAttribute('fill')]}`
