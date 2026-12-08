@@ -1,4 +1,14 @@
 window.addEventListener('DOMContentLoaded',async function(){
+    const innerV='1.0.1'
+    const innerD='26/12/09'
+    const innerM='bugfixes and uiux improvements'
+    window.innerVersion=()=>{
+        console.log('==== OPENFLIX INNER MINOR VERSION INFO ====')
+        console.warn('openflix inner version info may be innacurate or outdated and isnt a trusted source and only is meanted for development purposes. visit account/#openflix_info for more stable info.')
+        console.log(`InnerMVersion : ${innerV}`)
+        console.log(`InnerMDate : ${innerD}`)
+        console.log(`InnerMCommit : ${innerM}`)
+    }
     function sleep(dih){
         return new Promise(resolve=>setTimeout(resolve,dih))
     }
@@ -611,6 +621,7 @@ window.addEventListener('DOMContentLoaded',async function(){
                 else{
                     window.showads=false
                 }
+                let serieswrap=null
                 if(itemtype=='series'){
                     const seriesapi=api.api.other_apis.series_specific.structure
                     fetch(String(seriesapi.lookup.url).replaceAll('{imdb}',movie[keyword.id_list][keyword.imdb])).then(txt=>txt.json()).then(res=>{
@@ -619,11 +630,27 @@ window.addEventListener('DOMContentLoaded',async function(){
                             console.log(seriesinfo)
                             if(typeof seriesinfo=="object"){
                                 const seasonwrap=document.createElement('seasonwrap')
+                                serieswrap=seasonwrap
                                 const seasonresponselayout=seriesapi.seasons.response
+                                const back=document.createElement('button')
+                                back.setAttribute('back','')
+                                back.addEventListener('click',async function(){
+                                    seasonwrap.setAttribute('closing','')
+                                    await sleep(300)
+                                    seasonwrap.removeAttribute('closing')
+                                    seasonwrap?.removeAttribute('main')
+                                })
                                 seriesinfo.forEach((season,whichseason)=>{
                                     const eachwrap=document.createElement('season')
                                     eachwrap.addEventListener('click',function(){
-                                        eachwrap.toggleAttribute('opened')
+                                        serieswrap.querySelectorAll('season').forEach(alls=>{
+                                            if(alls!=eachwrap){
+                                                alls?.removeAttribute('opened')
+                                            }
+                                            else{
+                                                eachwrap.toggleAttribute('opened')
+                                            }
+                                        })
                                     })
                                     const first=document.createElement('seasoninner')
                                     const thumbnail=document.createElement('img')
@@ -647,7 +674,7 @@ window.addEventListener('DOMContentLoaded',async function(){
 
                                     first.append(thumbnail,stxt)
                                     eachwrap.append(first,chooser)
-                                    seasonwrap.append(eachwrap)
+                                    seasonwrap.append(eachwrap,back)
                                 })
                                 try{
                                     if(more.querySelector('similar')){                                           
@@ -700,9 +727,13 @@ window.addEventListener('DOMContentLoaded',async function(){
                               tasteprofile(genr,2)
                          })
                       }
-                      else{
-                        alert('watching a series')
-                      }
+                    }
+                    else if(serieswrap){
+                        serieswrap.querySelectorAll('season').forEach((season,pos)=>{
+                            season.style.animationDelay=`${pos*100}ms`
+                            // season.style.animation=`open-mainseason 0.5s ${pos*100}ms forwards`
+                        })
+                        serieswrap.setAttribute('main','')
                     }
                     })
                 }
