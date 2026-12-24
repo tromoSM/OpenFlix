@@ -2061,6 +2061,10 @@ seasonwrap[main] season{
     animation: open-mainseason 0.5s forwards;
     filter: blur(20px);
 }
+seasonwrap {
+	flex-wrap: wrap;
+	gap: 5px;
+}
 seasonwrap[closing]{
     opacity: 0;
     transition: 0.3s;
